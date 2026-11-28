@@ -313,3 +313,10 @@
 "%lld Selected" = "%lld مورد انتخاب شده";
 "Delete %lld Conversations" = "حذف %lld گفتگو";
 "These conversations will be deleted from your Android phone and all your devices." = "این گفتگوها از گوشی اندروید و همهٔ دستگاه‌هایتان حذف می‌شوند.";
+/* Messages: selecting messages, selecting part of a text, forwarding */
+"Select Text" = "انتخاب متن";
+"Forward" = "بازارسال";
+"Select" = "انتخاب";
+"Hold a word, then drag the handles to choose part of the text." = "روی یک کلمه نگه دارید، سپس دستگیره‌ها را بکشید تا بخشی از متن را انتخاب کنید.";
+"Delete %lld Messages" = "حذف %lld پیام";
+"These messages will be deleted from your Android phone and all your devices." = "این پیام‌ها از گوشی اندروید و همهٔ دستگاه‌هایتان حذف می‌شوند.";
