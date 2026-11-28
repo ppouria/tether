@@ -88,6 +88,9 @@ final class AppModel {
     }
     var lastSync: Date?
     var selftest: SelftestResult?
+    /// Importing iPhone contacts into the Android phone (Contacts › Import from iPhone); nil when none is shown.
+    private(set) var contactImport: ContactImportRun?
+    @PerceptionIgnored private var importTimeout: Task<Void, Never>?
     /// Conversations read while the link was down: thread → newest id read, sent on reconnect.
     @PerceptionIgnored private var pendingRead: [Int64: Int64] = [:]
     /// Mobile data / hotspot / Bluetooth tethering on the Android phone; nil until first asked.
@@ -358,6 +361,7 @@ final class AppModel {
         smsIndex = [:]; pendingSms = [:]; incrementalSync = false
         net = nil; netPending = nil; ussdResult = nil; ussdPending = false; finding = false; phoneToolError = nil
         lastError = nil; selftest = nil; syncing = false; openThread = nil
+        importTimeout?.cancel(); contactImport = nil
         extensions.linkDown(); extensionPort.isUp = false; extensionLine = nil
         rebuildIndex()
     }
@@ -459,6 +463,42 @@ final class AppModel {
 
     func addContact(name: String, phones: [Phone], emails: [String]) {
         link.send(MsgType.contactAdd, ContactAdd(name: name, phones: phones, emails: emails), expectReply: true)
+    }
+
+    func importContacts(_ contacts: [ImportContact]) {
+        guard !contacts.isEmpty, requireLink() else { return }
+        contactImport = ContactImportRun(contacts)
+        sendNextImport()
+    }
+
+    private func sendNextImport() {
+        importTimeout?.cancel()
+        guard var run = contactImport else { return }
+        guard let next = run.takeNext() else {
+            requestSync()   // all answered: fetch the Android phone's contacts once
+            return
+        }
+        let id = link.send(MsgType.contactAdd, ContactAdd(name: next.name, phones: next.phones, emails: next.emails),
+                           expectReply: true)
+        run.sent(id)
+        contactImport = run
+        importTimeout = Task { @MainActor [weak self] in
+            try? await Task.sleep(for: .seconds(20))
+            if !Task.isCancelled, self?.contactImport?.waiting == id { self?.stopContactImport() }
+        }
+    }
+
+    func stopContactImport() {
+        guard var run = contactImport, !run.finished else { return }
+        importTimeout?.cancel()
+        run.stop()
+        contactImport = run
+        requestSync()
+    }
+
+    func dismissContactImport() {
+        stopContactImport()
+        contactImport = nil
     }
 
     func updateContact(id: Int64, name: String, phones: [Phone], emails: [String]) {
@@ -598,6 +638,7 @@ final class AppModel {
         }
         if !s.isConnected && wasConnected {
             extensionPort.isUp = false
+            stopContactImport()
             extensions.linkDown()
             calls.linkLost()
             remoteCalls = []
@@ -711,6 +752,11 @@ final class AppModel {
                 }
             case MsgType.contactResult:
                 let r = try Control.body(ContactResult.self, from: payload)
+                if var run = contactImport, run.answered(h.re, ok: r.ok) {
+                    contactImport = run
+                    sendNextImport()
+                    break
+                }
                 if !r.ok { lastError = r.err.map { String(localized: "Contact not saved") + ": " + $0 } ?? String(localized: "Contact not saved") }
                 // Saved or not, fetch the Android phone's version so both sides agree again.
                 requestSync()

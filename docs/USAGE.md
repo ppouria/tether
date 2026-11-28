@@ -63,6 +63,11 @@ there is no way to put Tether in the button list of the Contacts app or to make 
 
 - Contacts: search (any notation of a number, Persian digits too), edit, add, delete numbers, favourites at the
   top. Edits are written to the Android phone's contacts and keep each number's account and label.
+- **Import from iPhone** (iPhone, Contacts › **+**): iOS asks what the app may read (all contacts, or on iOS 18 only
+  chosen ones; *Choose More Contacts…* adds to them later). Contacts the Android phone does not have yet are listed;
+  duplicates (same number, or the same e-mail address when there is no number) are skipped. Names, numbers and e-mail
+  addresses are saved on the Android phone as phone contacts (not into a Google account). Google contacts are included
+  when the account is added to the iPhone with *Contacts* on (Settings › Apps › Contacts › Contacts Accounts).
 - Recents: all calls with the SIM used, search, delete one or all, a *Missed* filter. Missed calls badge the tab and
   the app icon and post a notification, as Phone does. Blocked numbers never count.
 - Blocking a number blocks it on the Android phone (Android's own block list), so it is blocked whichever phone

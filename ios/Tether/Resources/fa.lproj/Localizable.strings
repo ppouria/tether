@@ -299,3 +299,21 @@
 "Busy" = "مشغول";
 "No call audio: turn on Wi-Fi on the Android phone for a moment." = "صدای تماس نیست: Wi-Fi گوشی اندروید را یک لحظه روشن کنید.";
 "Unplugging the USB cable stops call audio: the Android phone restarts USB debugging and, without Wi-Fi, the audio helper does not come back. After unplugging, turn on Wi-Fi there for a few seconds." = "جدا کردن کابل USB صدای تماس را قطع می‌کند: گوشی اندروید اشکال‌زدایی USB را دوباره راه می‌اندازد و بدون Wi-Fi دستیار صدا برنمی‌گردد. پس از جدا کردن کابل، Wi-Fi آن را چند ثانیه روشن کنید.";
+
+/* Contacts: import from this iPhone */
+"Import from iPhone" = "وارد کردن از آیفون";
+"Import Contacts" = "وارد کردن مخاطبین";
+"Stop" = "توقف";
+"Import (%lld)" = "وارد کردن (%lld)";
+"Reading contacts…" = "در حال خواندن مخاطبین…";
+"No Access to Contacts" = "دسترسی به مخاطبین نیست";
+"Allow access in Settings to import contacts." = "برای وارد کردن مخاطبین، در تنظیمات دسترسی بدهید.";
+"Choose More Contacts…" = "انتخاب مخاطبین بیشتر…";
+"Select All" = "انتخاب همه";
+"Deselect All" = "لغو انتخاب همه";
+"Duplicates skipped: %lld" = "تکراری‌های ردشده: %lld";
+"Names, phone numbers and e-mail addresses are saved on the Android phone." = "نام، شماره‌ها و نشانی‌های ایمیل روی گوشی اندرویدی ذخیره می‌شوند.";
+"No new contacts to import." = "مخاطب جدیدی برای وارد کردن نیست.";
+"Imported: %lld" = "واردشده: %lld";
+"Not saved: %lld" = "ذخیره‌نشده: %lld";
+"Importing %lld of %lld…" = "در حال وارد کردن %lld از %lld…";
