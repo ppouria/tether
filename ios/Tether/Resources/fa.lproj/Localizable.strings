@@ -299,3 +299,17 @@
 "Busy" = "مشغول";
 "No call audio: turn on Wi-Fi on the Android phone for a moment." = "صدای تماس نیست: Wi-Fi گوشی اندروید را یک لحظه روشن کنید.";
 "Unplugging the USB cable stops call audio: the Android phone restarts USB debugging and, without Wi-Fi, the audio helper does not come back. After unplugging, turn on Wi-Fi there for a few seconds." = "جدا کردن کابل USB صدای تماس را قطع می‌کند: گوشی اندروید اشکال‌زدایی USB را دوباره راه می‌اندازد و بدون Wi-Fi دستیار صدا برنمی‌گردد. پس از جدا کردن کابل، Wi-Fi آن را چند ثانیه روشن کنید.";
+
+/* Messages: selecting conversations, Read All and the unread filter */
+"Select Messages" = "انتخاب پیام‌ها";
+"Read All" = "خواندن همه";
+"Filter" = "فیلتر";
+"All Messages" = "همهٔ پیام‌ها";
+"Unread" = "خوانده‌نشده";
+"No Unread Messages" = "پیام خوانده‌نشده‌ای نیست";
+"Select All" = "انتخاب همه";
+"Deselect All" = "لغو انتخاب همه";
+"Read" = "خوانده‌شده";
+"%lld Selected" = "%lld مورد انتخاب شده";
+"Delete %lld Conversations" = "حذف %lld گفتگو";
+"These conversations will be deleted from your Android phone and all your devices." = "این گفتگوها از گوشی اندروید و همهٔ دستگاه‌هایتان حذف می‌شوند.";

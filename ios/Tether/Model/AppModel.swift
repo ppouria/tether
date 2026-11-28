@@ -243,6 +243,18 @@ final class AppModel {
         }
     }
 
+    /// Several conversations at once (Read All, or a selection in Messages): each as if it had been opened, and
+    /// its delivered notifications go too.
+    func markRead(threads: [Int64]) {
+        for t in threads {
+            markRead(thread: t)
+            Notifications.shared.clearSms(thread: t)
+        }
+    }
+
+    /// Texts only: missed calls keep their own badge.
+    func markAllRead() { markRead(threads: conversations.filter { $0.unread > 0 }.map(\.thread)) }
+
     // MARK: delete, mute, block (the Android phone does it and tells every client)
 
     var blockLists: BlockLists { data.lists ?? BlockLists() }
@@ -263,6 +275,11 @@ final class AppModel {
         guard requireLink() else { return }
         link.send(MsgType.smsDelete, SmsDelete(thread: thread), expectReply: true)
         applyDeleted(ids: [], thread: thread)   // at once; the phone's answer confirms (or the next sync restores)
+    }
+
+    /// A selection in Messages: the Android phone takes one sms.delete per conversation.
+    func deleteConversations(_ threads: [Int64]) {
+        for t in threads { deleteConversation(t) }
     }
 
     func deleteMessages(_ ids: [Int64]) {

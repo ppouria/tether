@@ -11,6 +11,29 @@ struct MessagesView: View {
     @State private var composeTo = ""
     @State private var deleting: Conversation?
     @State private var blocking: String?
+    @State private var editMode: EditMode = .inactive
+    @State private var selection: Set<Int64> = []
+    @State private var unreadOnly = false
+    @State private var confirmDeleteSelected = false
+
+    private var selecting: Bool { editMode.isEditing }
+    private var visibleConversations: [Conversation] {
+        unreadOnly ? model.conversations.filter { $0.unread > 0 } : model.conversations
+    }
+    /// Only conversations that are still on screen are acted on: one deleted or filtered out meanwhile is not.
+    private var selected: [Conversation] { visibleConversations.filter { selection.contains($0.thread) } }
+
+    private func startSelecting() {
+        hideKeyboard()
+        search = ""
+        selection = []
+        withAnimation { editMode = .active }
+    }
+
+    private func finishSelecting() {
+        selection = []
+        withAnimation { editMode = .inactive }
+    }
 
     @ViewBuilder private func muteButton(_ c: Conversation) -> some View {
         let muted = model.isMuted(c.thread)
@@ -33,8 +56,9 @@ struct MessagesView: View {
 
     @ViewBuilder private var bodyContent: some View {
         NavigationStack(path: $path) {
-            List {
-                if !search.isEmpty {
+            List(selection: $selection) {
+                // Search hits are messages, whose ids must not mix with the selected conversations' ids.
+                if !search.isEmpty && !selecting {
                     let hits = searchHits
                     if hits.isEmpty { Text("No results").foregroundStyle(.secondary) }
                     ForEach(hits) { m in
@@ -46,8 +70,14 @@ struct MessagesView: View {
                         }
                     }
                 } else {
-                    ForEach(model.conversations) { c in
+                    ForEach(visibleConversations) { c in
                         NavigationLink(value: c.thread) { ConversationRow(conversation: c) }
+                            .swipeActions(edge: .leading) {
+                                if c.unread > 0 {
+                                    Button { model.markRead(threads: [c.thread]) } label: { Label("Read", systemImage: "envelope.open") }
+                                        .tint(.blue)
+                                }
+                            }
                             .swipeActions(edge: .trailing, allowsFullSwipe: false) {
                                 Button(role: .destructive) { deleting = c } label: { Label("Delete", systemImage: "trash") }
                                 muteButton(c).tint(.indigo)
@@ -57,12 +87,25 @@ struct MessagesView: View {
                 }
             }
             .listStyle(.plain)
+            .environment(\.editMode, $editMode)
             .overlay {
                 if model.conversations.isEmpty && search.isEmpty {
                     EmptyStateView(model.syncing ? "Syncing…" : "No messages",
                                            systemImage: "message",
                                            description: Text(model.isPaired ? "" : "Pair with your Android phone in the Link tab."))
+                } else if unreadOnly && visibleConversations.isEmpty && search.isEmpty {
+                    EmptyStateView("No Unread Messages", systemImage: "envelope.open")
                 }
+            }
+            .confirmationDialog("\(selected.count) Selected", isPresented: $confirmDeleteSelected, titleVisibility: .visible) {
+                Button(selected.count == 1 ? LocalizedStringKey("Delete Conversation") : LocalizedStringKey("Delete \(selected.count) Conversations"),
+                       role: .destructive) {
+                    model.deleteConversations(selected.map(\.thread))
+                    finishSelecting()
+                }
+            } message: {
+                Text(selected.count == 1 ? LocalizedStringKey("This conversation will be deleted from your Android phone and all your devices.")
+                     : LocalizedStringKey("These conversations will be deleted from your Android phone and all your devices."))
             }
             .confirmationDialog(deleting.map { model.displayName($0.address) } ?? "",
                                 isPresented: Binding(get: { deleting != nil }, set: { if !$0 { deleting = nil } }), titleVisibility: .visible) {
@@ -83,11 +126,49 @@ struct MessagesView: View {
             .searchable(text: $search, prompt: Text("Search messages"))
             .scrollDismissesKeyboard(.immediately)
             .refreshable { model.requestSync() }
-            .navigationTitle("Messages")
+            .navigationTitle(unreadOnly ? LocalizedStringKey("Unread") : LocalizedStringKey("Messages"))
+            .toolbar(selecting ? .hidden : .automatic, for: .tabBar)
             .toolbar {
+                ToolbarItem(placement: .navigationBarLeading) {
+                    if selecting {
+                        let all = !visibleConversations.isEmpty && selected.count == visibleConversations.count
+                        Button(all ? LocalizedStringKey("Deselect All") : LocalizedStringKey("Select All")) {
+                            selection = all ? [] : Set(visibleConversations.map(\.thread))
+                        }
+                    } else {
+                        Menu {
+                            Button { startSelecting() } label: { Label("Select Messages", systemImage: "checkmark.circle") }
+                                .disabled(model.conversations.isEmpty)
+                            Button { model.markAllRead() } label: { Label("Read All", systemImage: "envelope.open") }
+                                .disabled(model.unreadTotal == 0)
+                            Picker("Filter", selection: $unreadOnly) {
+                                Label("All Messages", systemImage: "message").tag(false)
+                                Label("Unread", systemImage: "message.badge").tag(true)
+                            }
+                        } label: { Text("Edit") }
+                    }
+                }
                 ToolbarItem(placement: .navigationBarTrailing) {
-                    Button { hideKeyboard(); composing = true } label: { Image(systemName: "square.and.pencil") }
-                        .disabled(!model.linkState.isConnected)
+                    if selecting {
+                        Button { finishSelecting() } label: { Text("Done").fontWeight(.semibold) }
+                    } else {
+                        Button { hideKeyboard(); composing = true } label: { Image(systemName: "square.and.pencil") }
+                            .disabled(!model.linkState.isConnected)
+                    }
+                }
+                ToolbarItemGroup(placement: .bottomBar) {
+                    if selecting {
+                        Button("Read") {
+                            model.markRead(threads: selected.map(\.thread))
+                            finishSelecting()
+                        }
+                        .disabled(!selected.contains { $0.unread > 0 })
+                        Spacer()
+                        Text("\(selected.count) Selected").font(.subheadline).foregroundStyle(.secondary)
+                        Spacer()
+                        Button("Delete", role: .destructive) { confirmDeleteSelected = true }
+                            .disabled(selected.isEmpty || !model.linkState.isConnected)
+                    }
                 }
             }
             .navigationDestination(for: Int64.self) { ThreadView(thread: $0) }
@@ -99,7 +180,7 @@ struct MessagesView: View {
                 .environment(\.appModel, AppModel.shared).environment(\.router, Router.shared)
             }
             .onChangeCompat(of: router.openThread) { t in
-                if let t { path = [t]; router.openThread = nil }
+                if let t { finishSelecting(); path = [t]; router.openThread = nil }
             }
             // "Send message" on a number inside a bubble: its conversation, or a new one.
             .onChangeCompat(of: router.composeTo) { n in
@@ -112,6 +193,9 @@ struct MessagesView: View {
                 if let t = router.openThread { path = [t]; router.openThread = nil }
                 #if DEBUG
                 if ProcessInfo.processInfo.arguments.contains("-TetherDemoCompose") { composing = true }   // keyboard screenshots
+                if ProcessInfo.processInfo.arguments.contains("-TetherDemoSelect") {   // selection screenshots
+                    DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) { startSelecting(); selection = [2, 3] }
+                }
                 #endif
             }
         }
