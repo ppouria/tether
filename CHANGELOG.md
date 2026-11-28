@@ -13,6 +13,13 @@
 - Touch and hold a message: **Select Text** copies any part of it; **Forward** puts it into a new text; **Select**
   picks several messages to delete (from the Android phone too), copy or forward together. No wire change. The Android
   client already selects texts and part of a text; forwarding is not in it yet.
+### iPhone app: import contacts
+
+- Contacts › **+** › **Import from iPhone** adds this iPhone's contacts to the Android phone. iOS asks what the app may
+  read (all contacts, or on iOS 18 only chosen ones); contacts whose number (or, without one, e-mail address) the
+  Android phone already has are skipped. Names, numbers and e-mail addresses are copied. Google contacts are included
+  when the account syncs contacts on the iPhone. No wire change (one `contact.add` at a time). Not in the Android client,
+  which runs on a phone with its own Contacts app.
 
 ### Call audio and the link
 

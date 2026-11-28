@@ -6,6 +6,7 @@ struct ContactsView: View {
     @Environment(\.appModel) private var model
     @State private var search = ""
     @State private var adding = false
+    @State private var importing = false
 
     var body: some View { WithPerceptionTracking { bodyContent } }
 
@@ -42,10 +43,18 @@ struct ContactsView: View {
             .navigationTitle("Contacts")
             .toolbar {
                 ToolbarItem(placement: .navigationBarTrailing) {
-                    Button { hideKeyboard(); adding = true } label: { Image(systemName: "plus") }.disabled(!model.linkState.isConnected)
+                    Menu {
+                        Button { hideKeyboard(); adding = true } label: { Label("New contact", systemImage: "person.badge.plus") }
+                        Button { hideKeyboard(); importing = true } label: { Label("Import from iPhone", systemImage: "square.and.arrow.down") }
+                    } label: { Image(systemName: "plus").accessibilityLabel(Text("Add")) }
+                    .disabled(!model.linkState.isConnected)
                 }
             }
             .sheet(isPresented: $adding) { AddContactView().environment(\.appModel, AppModel.shared).environment(\.router, Router.shared) }
+            .sheet(isPresented: $importing) { ContactImportView().environment(\.appModel, AppModel.shared).environment(\.router, Router.shared) }
+            #if DEBUG
+            .onAppear { if ProcessInfo.processInfo.arguments.contains("-TetherDemoImport") { importing = true } }   // screenshots
+            #endif
         }
     }
 
