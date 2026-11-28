@@ -57,6 +57,11 @@ there is no way to put Tether in the button list of the Contacts app or to make 
 - **Read state** is shared: reading on either phone marks the conversation read on both.
 - **Swipe** a conversation to delete, mute (no notifications) or block the sender. Deleting removes it from the
   Android phone too.
+- **Reactions** (iPhone): SMS has none, so, as iPhones do, a reaction travels as a text such as `Loved “see you”`.
+  Tether shows such texts (English wording, `Reacted 🎉 to “…”` too) as a reaction on the quoted bubble. To react,
+  double-tap a bubble (or touch and hold it › *React*) and pick one of six; choosing yours again takes it back. A
+  confirmation shows that it is sent as a text and about how many SMS it takes (the quotes make it UCS-2, so long or
+  Persian messages take several). The other side sees that text, unless their messaging app shows it as a reaction.
 - Search finds names, numbers and message text.
 
 ## Contacts and Recents
