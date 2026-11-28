@@ -57,6 +57,9 @@ there is no way to put Tether in the button list of the Contacts app or to make 
 - **Read state** is shared: reading on either phone marks the conversation read on both.
 - **Swipe** a conversation to delete, mute (no notifications) or block the sender. Deleting removes it from the
   Android phone too.
+- **Touch and hold** a message (iPhone): *Select Text* chooses and copies part of it, *Forward* puts it into a new
+  text, and *Select* picks several to delete, copy or forward together (deleting removes them from the Android phone
+  too).
 - Search finds names, numbers and message text.
 
 ## Contacts and Recents

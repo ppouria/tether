@@ -170,6 +170,12 @@ struct ThreadView: View {
     @State private var sub: Int?
     @State private var confirmDelete = false
     @State private var confirmBlock = false
+    /// Selecting messages (to delete, copy or forward several).
+    @State private var selecting = false
+    @State private var picked: Set<Int64> = []
+    @State private var confirmDeletePicked = false
+    @State private var selectingText: Sms?
+    @State private var forwarding: ForwardDraft?
     @Environment(\.dismiss) private var dismiss
     @FocusState private var focused: Bool
 
@@ -207,11 +213,31 @@ struct ThreadView: View {
         return out
     }
 
+    private func startSelecting(_ id: Int64) {
+        hideKeyboard()
+        picked = [id]
+        withAnimation { selecting = true }
+    }
+
+    private func finishSelecting() {
+        picked = []
+        withAnimation { selecting = false }
+    }
+
+    private func forward(_ messages: [Sms]) {
+        hideKeyboard()
+        forwarding = ForwardDraft(body: messages.joinedText)
+        finishSelecting()
+    }
+
     var body: some View { WithPerceptionTracking { bodyContent } }
 
     @ViewBuilder private var bodyContent: some View {
         let msgs = model.messages(thread: thread)
         let name = model.displayName(address)
+        // In the transcript's order; a message deleted meanwhile is no longer selected.
+        let chosen = msgs.filter { picked.contains($0.id) }
+        let allChosen = !msgs.isEmpty && chosen.count == msgs.count
         ScrollViewReader { proxy in
             ScrollView {
                 LazyVStack(spacing: 0) {
@@ -220,7 +246,13 @@ struct ThreadView: View {
                             Text(h).font(.caption2.weight(.medium)).foregroundStyle(.secondary)
                                 .padding(.top, 14).padding(.bottom, 6)
                         }
-                        Bubble(message: r.message, tail: r.tail)
+                        Bubble(message: r.message, tail: r.tail,
+                               onSelectText: { hideKeyboard(); selectingText = r.message },
+                               onForward: { forward([r.message]) },
+                               onSelect: { startSelecting(r.message.id) })
+                            .modifier(SelectableRow(selecting: selecting, picked: picked.contains(r.message.id), label: r.message.body) {
+                                picked.formSymmetricDifference([r.message.id])
+                            })
                             .padding(.bottom, r.tail ? 8 : 2)
                             .id(r.message.id)
                         if let st = r.status {
@@ -240,38 +272,76 @@ struct ThreadView: View {
                 if model.appActive { model.markRead(thread: thread) }
             }
         }
-        .safeAreaInset(edge: .bottom) { composer }
+        .safeAreaInset(edge: .bottom) {
+            if selecting { selectionBar(chosen) } else { composer }
+        }
+        .navigationBarBackButtonHidden(selecting)
         // Like Messages: no tab bar inside a conversation (it sat under the composer and the keyboard).
         .toolbar(.hidden, for: .tabBar)
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
-            ToolbarItem(placement: .principal) {
-                VStack(spacing: 1) {
-                    Avatar(name: name, photo: model.photo(for: address), size: 26)
-                    Text(name).font(.caption2).lineLimit(1)
+            ToolbarItem(placement: .navigationBarLeading) {
+                if selecting {
+                    Button(allChosen ? LocalizedStringKey("Deselect All") : LocalizedStringKey("Select All")) {
+                        picked = allChosen ? [] : Set(msgs.map(\.id))
+                    }
                 }
-                .accessibilityElement(children: .combine)
+            }
+            ToolbarItem(placement: .principal) {
+                if selecting {
+                    Text("\(chosen.count) Selected").font(.headline)
+                } else {
+                    VStack(spacing: 1) {
+                        Avatar(name: name, photo: model.photo(for: address), size: 26)
+                        Text(name).font(.caption2).lineLimit(1)
+                    }
+                    .accessibilityElement(children: .combine)
+                }
             }
             ToolbarItem(placement: .navigationBarTrailing) {
-                Button { model.dial(address, sub: sub) } label: { Image(systemName: "phone") }
+                if !selecting {
+                    Button { model.dial(address, sub: sub) } label: { Image(systemName: "phone") }
+                        .disabled(!model.linkState.isConnected || address.isEmpty)
+                }
+            }
+            ToolbarItem(placement: .navigationBarTrailing) {
+                if selecting {
+                    Button { finishSelecting() } label: { Text("Done").fontWeight(.semibold) }
+                } else {
+                    Menu {
+                        let muted = model.isMuted(thread)
+                        Color.clear.frame(width: 0, height: 0).onAppear { focused = false }
+                        Button { model.setMuted(thread, !muted) } label: {
+                            Label(muted ? "Show Alerts" : "Hide Alerts", systemImage: muted ? "bell" : "bell.slash")
+                        }
+                        if model.isBlocked(address) {
+                            Button { model.setBlocked(address, false) } label: { Label("Unblock this Caller", systemImage: "hand.raised.slash") }
+                        } else {
+                            Button(role: .destructive) { confirmBlock = true } label: { Label("Block this Caller", systemImage: "hand.raised") }
+                        }
+                        Button(role: .destructive) { confirmDelete = true } label: { Label("Delete Conversation", systemImage: "trash") }
+                    } label: { Image(systemName: "ellipsis.circle") }
                     .disabled(!model.linkState.isConnected || address.isEmpty)
+                }
             }
-            ToolbarItem(placement: .navigationBarTrailing) {
-                Menu {
-                    let muted = model.isMuted(thread)
-                    Color.clear.frame(width: 0, height: 0).onAppear { focused = false }
-                    Button { model.setMuted(thread, !muted) } label: {
-                        Label(muted ? "Show Alerts" : "Hide Alerts", systemImage: muted ? "bell" : "bell.slash")
-                    }
-                    if model.isBlocked(address) {
-                        Button { model.setBlocked(address, false) } label: { Label("Unblock this Caller", systemImage: "hand.raised.slash") }
-                    } else {
-                        Button(role: .destructive) { confirmBlock = true } label: { Label("Block this Caller", systemImage: "hand.raised") }
-                    }
-                    Button(role: .destructive) { confirmDelete = true } label: { Label("Delete Conversation", systemImage: "trash") }
-                } label: { Image(systemName: "ellipsis.circle") }
-                .disabled(!model.linkState.isConnected || address.isEmpty)
+        }
+        .confirmationDialog("\(chosen.count) Selected", isPresented: $confirmDeletePicked, titleVisibility: .visible) {
+            Button(chosen.count == 1 ? LocalizedStringKey("Delete Message") : LocalizedStringKey("Delete \(chosen.count) Messages"),
+                   role: .destructive) {
+                model.deleteMessages(chosen.map(\.id))
+                finishSelecting()
             }
+        } message: {
+            Text(chosen.count == 1 ? LocalizedStringKey("This message will be deleted from your Android phone and all your devices.")
+                 : LocalizedStringKey("These messages will be deleted from your Android phone and all your devices."))
+        }
+        .sheet(item: $selectingText) { SelectTextView(text: $0.body) }
+        .sheet(item: $forwarding) { draft in
+            ComposeView(initialBody: draft.body) { sentTo in
+                forwarding = nil
+                if let sentTo { Router.shared.open(thread: sentTo) }
+            }
+            .environment(\.appModel, AppModel.shared).environment(\.router, Router.shared)
         }
         .confirmationDialog(name, isPresented: $confirmDelete, titleVisibility: .visible) {
             Button("Delete Conversation", role: .destructive) { model.deleteConversation(thread); dismiss() }
@@ -289,6 +359,16 @@ struct ThreadView: View {
                 DispatchQueue.main.asyncAfter(deadline: .now() + 0.8) { focused = true }
             }
             #endif
+            #if DEBUG
+            let demo = ProcessInfo.processInfo.arguments
+            if demo.contains("-TetherDemoSelectMessages") || demo.contains("-TetherDemoSelectText") {   // screenshots
+                DispatchQueue.main.asyncAfter(deadline: .now() + 0.8) {
+                    let shown = model.messages(thread: thread)
+                    if demo.contains("-TetherDemoSelectText") { selectingText = shown.last }
+                    else if let first = shown.first { startSelecting(first.id); picked.formUnion(shown.suffix(2).map(\.id)) }
+                }
+            }
+            #endif
             model.openThread = thread
             model.markRead(thread: thread)
             text = model.draft(for: address)
@@ -303,6 +383,28 @@ struct ThreadView: View {
 
     private var canSend: Bool {
         !text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty && model.linkState.isConnected && !address.isEmpty
+    }
+
+    private func selectionBar(_ chosen: [Sms]) -> some View {
+        HStack {
+            Button(role: .destructive) { confirmDeletePicked = true } label: { Label("Delete", systemImage: "trash") }
+                // Texts on the Android phone can only be deleted while it is linked.
+                .disabled(chosen.isEmpty || (!model.linkState.isConnected && chosen.contains { $0.id > 0 }))
+            Spacer()
+            Button {
+                UIPasteboard.general.string = chosen.joinedText
+                model.flash(String(localized: "Copied"))
+                finishSelecting()
+            } label: { Label("Copy", systemImage: "doc.on.doc") }
+                .disabled(chosen.isEmpty)
+            Spacer()
+            Button { forward(chosen) } label: { Label("Forward", systemImage: "arrowshape.turn.up.right") }
+                .disabled(chosen.isEmpty)
+        }
+        .labelStyle(.iconOnly)
+        .font(.title3)
+        .padding(.horizontal, 28).padding(.vertical, 12)
+        .background(.bar)
     }
 
     private var composer: some View {
@@ -378,6 +480,9 @@ struct Bubble: View {
     @Environment(\.appModel) private var model
     let message: Sms
     var tail = true
+    var onSelectText: () -> Void = {}
+    var onForward: () -> Void = {}
+    var onSelect: () -> Void = {}
     @State private var phone: String?
     @State private var confirmDelete = false
 
@@ -451,6 +556,9 @@ struct Bubble: View {
     @ViewBuilder private func menu(_ p: ParsedMessage) -> some View {
         Button { UIPasteboard.general.string = message.body } label: { Label("Copy", systemImage: "doc.on.doc") }
             .onAppear { hideKeyboard() }
+        Button(action: onSelectText) { Label("Select Text", systemImage: "character.cursor.ibeam") }
+        Button(action: onForward) { Label("Forward", systemImage: "arrowshape.turn.up.right") }
+        Button(action: onSelect) { Label("Select", systemImage: "checkmark.circle") }
         ForEach(Array(p.entities.enumerated()), id: \.offset) { _, e in
             switch e.kind {
             case .code(let c):
@@ -473,9 +581,90 @@ struct Bubble: View {
     }
 }
 
+/// A transcript row while messages are being selected: a check circle at its start; a tap anywhere on it toggles.
+private struct SelectableRow: ViewModifier {
+    let selecting: Bool
+    let picked: Bool
+    let label: String
+    let toggle: () -> Void
+
+    func body(content: Content) -> some View {
+        HStack(spacing: 8) {
+            if selecting {
+                Image(systemName: picked ? "checkmark.circle.fill" : "circle").font(.title3)
+                    .foregroundStyle(picked ? Color("AccentColor") : Color.secondary)
+            }
+            content.allowsHitTesting(!selecting)
+        }
+        .overlay {
+            if selecting {
+                Button(action: toggle) { Color.clear.contentShape(Rectangle()) }
+                    .accessibilityLabel(Text(verbatim: label))
+                    .accessibilityAddTraits(picked ? .isSelected : [])
+            }
+        }
+    }
+}
+
+/// "Select Text" on a bubble: the message in a read-only text view, where the system's selection handles choose any
+/// part to copy. (SwiftUI's `textSelection` only takes the whole text on the older iOS versions the app supports.)
+struct SelectTextView: View {
+    let text: String
+    @Environment(\.dismiss) private var dismiss
+
+    var body: some View {
+        NavigationStack {
+            VStack(alignment: .leading, spacing: 8) {
+                SelectableText(text: text)
+                Text("Hold a word, then drag the handles to choose part of the text.")
+                    .font(.footnote).foregroundStyle(.secondary).padding([.horizontal, .bottom])
+            }
+            .navigationTitle("Select Text")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar { ToolbarItem(placement: .confirmationAction) { Button("Done") { dismiss() } } }
+        }
+        .presentationDetents([.medium, .large])
+    }
+}
+
+private struct SelectableText: UIViewRepresentable {
+    let text: String
+
+    func makeUIView(context: Context) -> UITextView {
+        let view = UITextView()
+        view.isEditable = false
+        view.isSelectable = true
+        view.backgroundColor = .clear
+        view.adjustsFontForContentSizeCategory = true
+        view.textContainerInset = UIEdgeInsets(top: 12, left: 12, bottom: 12, right: 12)
+        return view
+    }
+
+    func updateUIView(_ view: UITextView, context: Context) {
+        guard view.text != text else { return }   // setting it again would drop the selection
+        let paragraph = NSMutableParagraphStyle()
+        // The text's own direction (Persian / English), as in its bubble.
+        paragraph.baseWritingDirection = MessageText.parse(text).rightToLeft ? .rightToLeft : .leftToRight
+        view.attributedText = NSAttributedString(string: text, attributes: [
+            .font: UIFont.preferredFont(forTextStyle: .body), .foregroundColor: UIColor.label, .paragraphStyle: paragraph])
+    }
+}
+
+/// Text on its way into a new message.
+private struct ForwardDraft: Identifiable {
+    let id = UUID()
+    let body: String
+}
+
+extension Array where Element == Sms {
+    /// Several messages as one text (Copy and Forward of a selection), one after the other.
+    var joinedText: String { map(\.body).joined(separator: "\n") }
+}
+
 struct ComposeView: View {
     @Environment(\.appModel) private var model
     var initialTo = ""
+    var initialBody = ""
     let done: (Int64?) -> Void
     @State private var to = ""
     @State private var text = ""
@@ -523,6 +712,7 @@ struct ComposeView: View {
             .onAppear {
                 sub = model.status?.defaultSub
                 if to.isEmpty { to = initialTo }
+                if text.isEmpty { text = initialBody }
                 DispatchQueue.main.asyncAfter(deadline: .now() + 0.4) { field = to.isEmpty ? .to : .message }
             }
         }

@@ -299,3 +299,14 @@
 "Busy" = "مشغول";
 "No call audio: turn on Wi-Fi on the Android phone for a moment." = "صدای تماس نیست: Wi-Fi گوشی اندروید را یک لحظه روشن کنید.";
 "Unplugging the USB cable stops call audio: the Android phone restarts USB debugging and, without Wi-Fi, the audio helper does not come back. After unplugging, turn on Wi-Fi there for a few seconds." = "جدا کردن کابل USB صدای تماس را قطع می‌کند: گوشی اندروید اشکال‌زدایی USB را دوباره راه می‌اندازد و بدون Wi-Fi دستیار صدا برنمی‌گردد. پس از جدا کردن کابل، Wi-Fi آن را چند ثانیه روشن کنید.";
+
+/* Messages: selecting messages, selecting part of a text, forwarding */
+"Select Text" = "انتخاب متن";
+"Forward" = "بازارسال";
+"Select" = "انتخاب";
+"Hold a word, then drag the handles to choose part of the text." = "روی یک کلمه نگه دارید، سپس دستگیره‌ها را بکشید تا بخشی از متن را انتخاب کنید.";
+"Select All" = "انتخاب همه";
+"Deselect All" = "لغو انتخاب همه";
+"%lld Selected" = "%lld مورد انتخاب شده";
+"Delete %lld Messages" = "حذف %lld پیام";
+"These messages will be deleted from your Android phone and all your devices." = "این پیام‌ها از گوشی اندروید و همهٔ دستگاه‌هایتان حذف می‌شوند.";
