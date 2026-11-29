@@ -318,19 +318,22 @@ struct ThreadView: View {
 
     @ViewBuilder private var bodyContent: some View {
         let msgs = model.messages(thread: thread)
+        // Reaction texts show on the message they quote, not as bubbles of their own.
+        let reacted = ReactedThread(msgs)
         let name = model.displayName(address)
         // In the transcript's order; a message deleted meanwhile is no longer selected.
-        let chosen = msgs.filter { picked.contains($0.id) }
-        let allChosen = !msgs.isEmpty && chosen.count == msgs.count
+        let chosen = reacted.messages.filter { picked.contains($0.id) }
+        let allChosen = !reacted.messages.isEmpty && chosen.count == reacted.messages.count
         ScrollViewReader { proxy in
             ScrollView {
                 LazyVStack(spacing: 0) {
-                    ForEach(rows(msgs)) { r in
+                    ForEach(rows(reacted.messages)) { r in
                         if let h = r.header {
                             Text(h).font(.caption2.weight(.medium)).foregroundStyle(.secondary)
                                 .padding(.top, 14).padding(.bottom, 6)
                         }
-                        Bubble(message: r.message, tail: r.tail,
+                        Bubble(message: r.message, tail: r.tail, reactions: reacted.reactions[r.message.id] ?? [],
+                               onReact: { model.sendSms(to: address, body: $0, sub: sub) },
                                onSelectText: { hideKeyboard(); selectingText = r.message },
                                onForward: { forward([r.message]) },
                                onSelect: { startSelecting(r.message.id) })
@@ -349,10 +352,12 @@ struct ThreadView: View {
                 }
                 .padding(.horizontal, 12).padding(.vertical, 8)
             }
-            .bottomAnchoredCompat(proxy, last: msgs.last?.id)
+            .bottomAnchoredCompat(proxy, last: reacted.messages.last?.id)
             .scrollDismissesKeyboard(.interactively)
+            .onChangeCompat(of: reacted.messages.count) { _ in
+                if let last = reacted.messages.last { withAnimation { proxy.scrollTo(last.id, anchor: .bottom) } }
+            }
             .onChangeCompat(of: msgs.count) { _ in
-                if let last = msgs.last { withAnimation { proxy.scrollTo(last.id, anchor: .bottom) } }
                 if model.appActive { model.markRead(thread: thread) }
             }
         }
@@ -367,7 +372,7 @@ struct ThreadView: View {
             ToolbarItem(placement: .navigationBarLeading) {
                 if selecting {
                     Button(allChosen ? LocalizedStringKey("Deselect All") : LocalizedStringKey("Select All")) {
-                        picked = allChosen ? [] : Set(msgs.map(\.id))
+                        picked = allChosen ? [] : Set(reacted.messages.map(\.id))
                     }
                 }
             }
@@ -564,11 +569,36 @@ struct Bubble: View {
     @Environment(\.appModel) private var model
     let message: Sms
     var tail = true
+    var reactions: [ReactionMark] = []
+    /// Sends a reaction text to the other side.
+    var onReact: (String) -> Void = { _ in }
     var onSelectText: () -> Void = {}
     var onForward: () -> Void = {}
     var onSelect: () -> Void = {}
     @State private var phone: String?
     @State private var confirmDelete = false
+    @State private var reactionBar = false
+    @State private var pendingReaction: PendingReaction?
+
+    /// A reaction chosen and waiting for the user's go-ahead: it goes out as a text, which the carrier charges.
+    private struct PendingReaction {
+        let text: String
+        let preview: String
+    }
+
+    /// Only texts that reached or left the Android phone can be quoted.
+    private var canReact: Bool { (message.box == 1 || message.box == 2) && !message.addr.isEmpty && !quotable.isEmpty }
+    private var quotable: String { message.body.trimmingCharacters(in: .whitespacesAndNewlines) }
+
+    private func choose(_ tapback: Tapback) {
+        // Choosing your current reaction again takes it back, as in Messages.
+        let removing = reactions.contains { $0.mine && $0.emoji == tapback.emoji }
+        let short = quotable.count > 40 ? String(quotable.prefix(40)) + "…" : quotable
+        pendingReaction = PendingReaction(text: tapback.text(on: quotable, removing: removing),
+                                          // An isolate, so the English wording reads as one piece inside the Persian sentence.
+                                          preview: "\u{2068}" + tapback.text(on: short, removing: removing) + "\u{2069}")
+        withAnimation { reactionBar = false }
+    }
 
     var body: some View { WithPerceptionTracking { bodyContent } }
 
@@ -578,6 +608,10 @@ struct Bubble: View {
         let onRight = (direction == .leftToRight) == mine
         let rich = RichTextCache.shared.entry(for: message, mine: mine)
         VStack(alignment: mine ? .trailing : .leading, spacing: 4) {
+            if reactionBar {
+                ReactionBar(current: reactions.first { $0.mine }?.emoji, pick: choose)
+                    .transition(.scale.combined(with: .opacity))
+            }
             HStack(spacing: 0) {
                 if mine { Spacer(minLength: 60) }
                 Text(rich.text)
@@ -590,7 +624,16 @@ struct Bubble: View {
                     .background(mine ? Color.green : Color(.systemGray5), in: BubbleShape(mine: onRight, tail: tail))
                     .contentShape(.contextMenuPreview, BubbleShape(mine: onRight, tail: false))
                     .environment(\.openURL, OpenURLAction { url in handle(url) })
+                    // Double tap, as in Messages; simultaneous so links in the bubble keep working.
+                    .simultaneousGesture(TapGesture(count: 2).onEnded {
+                        if canReact { hideKeyboard(); withAnimation { reactionBar.toggle() } }
+                    })
                     .contextMenu { menu(rich.parsed) }
+                    .overlay(alignment: mine ? .topLeading : .topTrailing) {
+                        if !reactions.isEmpty {
+                            ReactionBadge(reactions: reactions).offset(x: mine ? -10 : 10, y: -14)
+                        }
+                    }
                 if message.box == 5 {
                     Image(systemName: "exclamationmark.circle.fill").foregroundStyle(.red).padding(.leading, 6)
                 }
@@ -609,6 +652,28 @@ struct Bubble: View {
             }
         }
         .padding(.horizontal, 4)
+        .padding(.top, reactions.isEmpty ? 0 : 14)
+        .confirmationDialog("Send as a text message?",
+                            isPresented: Binding(get: { pendingReaction != nil }, set: { if !$0 { pendingReaction = nil } }),
+                            titleVisibility: .visible) {
+            if let p = pendingReaction {
+                Button("Send") { onReact(p.text) }
+            }
+        } message: {
+            if let p = pendingReaction {
+                Text("SMS has no reactions, so this sends the text \(p.preview). It takes about \(SmsLength.parts(p.text)) SMS.")
+            }
+        }
+        #if DEBUG
+        .onAppear {   // screenshots
+            let args = ProcessInfo.processInfo.arguments
+            guard message.body == "We booked the table for 7:30" else { return }
+            if args.contains("-TetherDemoReactionBar") { reactionBar = true }
+            if args.contains("-TetherDemoReactionConfirm") {
+                DispatchQueue.main.asyncAfter(deadline: .now() + 1) { choose(.love) }
+            }
+        }
+        #endif
         .confirmationDialog("Delete Message", isPresented: $confirmDelete, titleVisibility: .visible) {
             Button("Delete Message", role: .destructive) { model.deleteMessages([message.id]) }
         } message: {
@@ -640,6 +705,9 @@ struct Bubble: View {
     @ViewBuilder private func menu(_ p: ParsedMessage) -> some View {
         Button { UIPasteboard.general.string = message.body } label: { Label("Copy", systemImage: "doc.on.doc") }
             .onAppear { hideKeyboard() }
+        if canReact {
+            Button { withAnimation { reactionBar = true } } label: { Label("React", systemImage: "face.smiling") }
+        }
         Button(action: onSelectText) { Label("Select Text", systemImage: "character.cursor.ibeam") }
         Button(action: onForward) { Label("Forward", systemImage: "arrowshape.turn.up.right") }
         Button(action: onSelect) { Label("Select", systemImage: "checkmark.circle") }
@@ -743,6 +811,45 @@ private struct ForwardDraft: Identifiable {
 extension Array where Element == Sms {
     /// Several messages as one text (Copy and Forward of a selection), one after the other.
     var joinedText: String { map(\.body).joined(separator: "\n") }
+}
+
+/// The six Tapback reactions, above a bubble.
+private struct ReactionBar: View {
+    let current: String?
+    let pick: (Tapback) -> Void
+
+    var body: some View {
+        HStack(spacing: 2) {
+            ForEach(Tapback.allCases, id: \.self) { t in
+                Button { pick(t) } label: {
+                    Text(verbatim: t.emoji).font(.title2).frame(width: 42, height: 40)
+                        .background(current == t.emoji ? Color("AccentColor").opacity(0.35) : Color.clear, in: Circle())
+                }
+                .buttonStyle(.plain)
+                .accessibilityAddTraits(current == t.emoji ? .isSelected : [])
+            }
+        }
+        .padding(.horizontal, 6).padding(.vertical, 2)
+        .background(Color(.secondarySystemBackground), in: Capsule())
+    }
+}
+
+/// The reactions on a bubble, at its top corner; dimmed while their text is being sent.
+private struct ReactionBadge: View {
+    let reactions: [ReactionMark]
+
+    var body: some View {
+        HStack(spacing: 2) {
+            ForEach(Array(reactions.enumerated()), id: \.offset) { _, r in
+                Text(verbatim: r.emoji).font(.footnote).opacity(r.sending ? 0.5 : 1)
+            }
+        }
+        .padding(.horizontal, 6).padding(.vertical, 4)
+        .background(Color(.systemGray4), in: Capsule())
+        .overlay(Capsule().strokeBorder(Color(.systemBackground), lineWidth: 1.5))
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(Text("Reactions: \(reactions.map(\.emoji).joined(separator: " "))"))
+    }
 }
 
 struct ComposeView: View {

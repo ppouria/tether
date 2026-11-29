@@ -13,10 +13,13 @@ extension AppModel {
         let people = [("Sara Ahmadi", "+15550101"), ("Daniel Brooks", "+15550102"), ("Nima", "+15550103"), ("Bank", "7000")]
         var sms: [Sms] = []
         var id: Int64 = 1
-        let chat: [(Bool, String, Int)] = [   // (incoming, text, minutes ago)
+        var chat: [(Bool, String, Int)] = [   // (incoming, text, minutes ago)
             (true, "Hey, are you still coming tonight?", 190), (false, "Yes! Leaving work around six.", 188),
             (false, "Want me to bring anything?", 187), (true, "Just yourself 😄", 60), (true, "We booked the table for 7:30", 59),
             (false, "Perfect, see you there", 2)]
+        if args.contains("-TetherDemoReactions") {   // reaction texts as an iPhone and Tether send them
+            chat += [(true, "Loved “Perfect, see you there”", 1), (false, "Reacted 🎉 to “Just yourself 😄”", 1)]
+        }
         for (i, p) in people.enumerated() {
             if i == 0 {
                 for c in chat {

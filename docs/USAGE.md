@@ -64,6 +64,11 @@ there is no way to put Tether in the button list of the Contacts app or to make 
 - **Touch and hold** a message (iPhone): *Select Text* chooses and copies part of it, *Forward* puts it into a new
   text, and *Select* picks several to delete, copy or forward together (deleting removes them from the Android phone
   too).
+- **Reactions** (iPhone): SMS has none, so, as iPhones do, a reaction travels as a text such as `Loved “see you”`.
+  Tether shows such texts (English wording, `Reacted 🎉 to “…”` too) as a reaction on the quoted bubble. To react,
+  double-tap a bubble (or touch and hold it › *React*) and pick one of six; choosing yours again takes it back. A
+  confirmation shows that it is sent as a text and about how many SMS it takes (the quotes make it UCS-2, so long or
+  Persian messages take several). The other side sees that text, unless their messaging app shows it as a reaction.
 - Search finds names, numbers and message text.
 
 ## Contacts and Recents
