@@ -1,0 +1,5 @@
+list -TetherDemo -TetherDemoMessages
+selection -TetherDemo -TetherDemoMessages -TetherDemoSelect
+select-messages -TetherDemo -TetherDemoThread -TetherDemoReactions -TetherDemoSelectMessages
+reactions -TetherDemo -TetherDemoThread -TetherDemoReactions -TetherDemoReactionBar
+import -TetherDemo -TetherDemoContacts -TetherDemoImport
