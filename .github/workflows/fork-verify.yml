@@ -1,0 +1,80 @@
+# Fork only: never part of a pull request. Builds and tests the iPhone app on a macOS runner (no Mac here),
+# regenerates the Xcode project, packages an unsigned IPA and takes demo screenshots in English and Persian.
+name: fork-verify
+on:
+  push:
+    branches: ['verify/**']
+permissions:
+  contents: read
+concurrency:
+  group: fork-verify-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  ios:
+    runs-on: macos-15
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v7
+      - name: XcodeGen
+        run: brew install xcodegen && cd ios && xcodegen generate --quiet
+      - uses: actions/upload-artifact@v7
+        with:
+          name: pbxproj
+          path: ios/Tether.xcodeproj/project.pbxproj
+      - name: Swift package tests
+        run: swift test
+      - name: iPhone app build (Release, unsigned)
+        working-directory: ios
+        run: >
+          xcodebuild -project Tether.xcodeproj -scheme Tether -configuration Release -destination 'generic/platform=iOS'
+          -derivedDataPath build-gen -skipMacroValidation CODE_SIGNING_ALLOWED=NO build -quiet
+      - name: Package the IPA
+        run: |
+          app=$(find ios/build-gen/Build/Products/Release-iphoneos -maxdepth 1 -name '*.app' | head -1)
+          mkdir -p work/Payload dist && cp -R "$app" work/Payload/
+          (cd work && zip -qry ../dist/Tether-fork-unsigned.ipa Payload)
+          shasum -a 256 dist/Tether-fork-unsigned.ipa
+      - uses: actions/upload-artifact@v7
+        with:
+          name: ipa
+          path: dist/
+      # After the IPA is packaged: keep the system's notification prompt off the demo screenshots (simulator build only).
+      - name: No notification prompt in demo mode
+        run: |
+          sed -i '' 's/center.requestAuthorization(options: \[.alert, .sound, .badge\]) { _, _ in }/if !ProcessInfo.processInfo.arguments.contains("-TetherDemo") { & }/' ios/Tether/App/Notifications.swift
+          grep -n 'TetherDemo' ios/Tether/App/Notifications.swift
+      - name: iPhone app unit tests
+        working-directory: ios
+        run: |
+          type=$(xcrun simctl list devicetypes | grep -m1 -oE 'iPhone [0-9]+ \(' | sed 's/ ($//')
+          udid=$(xcrun simctl create ci-tests "$type")
+          echo "SIM_UDID=$udid" >> "$GITHUB_ENV"
+          xcodebuild test -project Tether.xcodeproj -scheme Tether -destination "id=$udid" \
+            -derivedDataPath build-test -skipMacroValidation -quiet
+      - name: Screenshots (demo data, English and Persian)
+        run: |
+          if [ ! -f tools/fork-screens.txt ]; then echo "no screenshot list"; exit 0; fi
+          app=$(find ios/build-test/Build/Products/Debug-iphonesimulator -maxdepth 1 -name 'Tether.app' | head -1)
+          xcrun simctl boot "$SIM_UDID" 2>/dev/null || true
+          xcrun simctl bootstatus "$SIM_UDID" -b
+          xcrun simctl ui "$SIM_UDID" appearance dark
+          xcrun simctl install "$SIM_UDID" "$app"
+          bundle=$(/usr/libexec/PlistBuddy -c 'Print CFBundleIdentifier' "$app/Info.plist")
+          mkdir -p shots
+          while read -r name flags; do
+            [ -z "$name" ] && continue
+            for lang in en fa; do
+              if [ "$lang" = fa ]; then locale=fa_IR; else locale=en_US; fi
+              xcrun simctl terminate "$SIM_UDID" "$bundle" 2>/dev/null || true
+              # shellcheck disable=SC2086
+              xcrun simctl launch "$SIM_UDID" "$bundle" $flags -AppleLanguages "($lang)" -AppleLocale "$locale"
+              sleep 7
+              xcrun simctl io "$SIM_UDID" screenshot "shots/$name-$lang.png"
+            done
+          done < tools/fork-screens.txt
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: screenshots
+          path: shots/
+          if-no-files-found: ignore
