@@ -1,0 +1,2 @@
+select-messages -TetherDemo -TetherDemoThread -TetherDemoSelectMessages
+select-text -TetherDemo -TetherDemoRich -TetherDemoSelectText
