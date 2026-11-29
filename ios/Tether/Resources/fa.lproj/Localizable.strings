@@ -320,3 +320,18 @@
 "Hold a word, then drag the handles to choose part of the text." = "روی یک کلمه نگه دارید، سپس دستگیره‌ها را بکشید تا بخشی از متن را انتخاب کنید.";
 "Delete %lld Messages" = "حذف %lld پیام";
 "These messages will be deleted from your Android phone and all your devices." = "این پیام‌ها از گوشی اندروید و همهٔ دستگاه‌هایتان حذف می‌شوند.";
+/* Contacts: import from this iPhone */
+"Import from iPhone" = "وارد کردن از آیفون";
+"Import Contacts" = "وارد کردن مخاطبین";
+"Stop" = "توقف";
+"Import (%lld)" = "وارد کردن (%lld)";
+"Reading contacts…" = "در حال خواندن مخاطبین…";
+"No Access to Contacts" = "دسترسی به مخاطبین نیست";
+"Allow access in Settings to import contacts." = "برای وارد کردن مخاطبین، در تنظیمات دسترسی بدهید.";
+"Choose More Contacts…" = "انتخاب مخاطبین بیشتر…";
+"Duplicates skipped: %lld" = "تکراری‌های ردشده: %lld";
+"Names, phone numbers and e-mail addresses are saved on the Android phone." = "نام، شماره‌ها و نشانی‌های ایمیل روی گوشی اندرویدی ذخیره می‌شوند.";
+"No new contacts to import." = "مخاطب جدیدی برای وارد کردن نیست.";
+"Imported: %lld" = "واردشده: %lld";
+"Not saved: %lld" = "ذخیره‌نشده: %lld";
+"Importing %lld of %lld…" = "در حال وارد کردن %lld از %lld…";
