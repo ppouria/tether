@@ -27,6 +27,24 @@ final class AppModelReceivedTests: XCTestCase {
         XCTAssertEqual(m.messages(thread: 1).map(\.id), [1, 2])
     }
 
+    /// Read All clears every conversation's unread texts, also while the link is down.
+    func testMarkAllRead() {
+        feed(m, wire(MsgType.smsBatch, SmsBatchW(items: [sms(1, thread: 1), sms(2, thread: 2), sms(3, thread: 2),
+                                                       sms(4, thread: 3, read: true)], more: false)))
+        XCTAssertEqual(m.unreadTotal, 3)
+        m.markAllRead()
+        XCTAssertEqual(m.unreadTotal, 0)
+        XCTAssertEqual(m.data.sms.count, 4)
+    }
+
+    /// Deleting a selection while the link is down removes nothing that lives on the Android phone.
+    func testDeleteSelectionNeedsTheLink() {
+        feed(m, wire(MsgType.smsBatch, SmsBatchW(items: [sms(1, thread: 1), sms(2, thread: 2)], more: false)))
+        m.deleteConversations([1, 2])
+        XCTAssertEqual(m.conversations.count, 2)
+        XCTAssertNotNil(m.lastError)
+    }
+
     /// The same id arriving again replaces the row (no duplicates).
     func testSmsMergeById() {
         feed(m, wire(MsgType.smsNew, SmsNewW(item: sms(7, thread: 1))))

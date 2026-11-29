@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+### iPhone app: Messages list
+
+- Messages › **Edit** has **Select Messages** (with Select All): mark the selected conversations read or delete them
+  (from the Android phone too); **Read All** marks every text read (missed calls keep their badge); and an **Unread**
+  filter shows only unread conversations. Swiping a conversation the other way from Delete marks it read. No wire
+  change. The Android client already selects conversations; Read All and the Unread filter are not in it yet.
+
 ## 1.3.0 — 2026-11-28
 
 ### Updates
