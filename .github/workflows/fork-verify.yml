@@ -2,6 +2,7 @@
 # regenerates the Xcode project, packages an unsigned IPA and takes demo screenshots in English and Persian.
 name: fork-verify
 on:
+  workflow_dispatch:
   push:
     branches: ['verify/**']
 permissions:
