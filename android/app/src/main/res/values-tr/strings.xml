@@ -322,4 +322,34 @@
     <string name="ui_callfwd_switch">Samsung arama yönlendirme (son çare)</string>
     <string name="ui_callfwd_switch_sub">Varsayılan olarak kapalı. Köprülenen bir aramaya başka hiçbir yolun çalışmadığı Samsung telefonlar için: Tether arama boyunca Samsung\'un arama yönlendirme modunu açar ve ardından her zaman kapatır. Bu telefondaki aramaların sesi kaybolursa telefonu yeniden başlatın.</string>
     <string name="mic_callfwd_note">Bu telefonda Tether, Samsung\'un arama yönlendirme modunu kullanır: burada ne seçerseniz seçin, bu mod köprülenen bir aramada bu telefonun mikrofonunu ve kulaklığını her zaman aramadan çıkarır.</string>
+
+    <!-- The phone's own app: Recents, Contacts, Keypad, Server -->
+    <string name="phone_tab_recents">Son Aramalar</string>
+    <string name="phone_tab_contacts">Kişiler</string>
+    <string name="phone_tab_keypad">Tuş Takımı</string>
+    <string name="phone_tab_server">Sunucu</string>
+    <string name="phone_search">Ara</string>
+    <string name="phone_filter_all">Tümü</string>
+    <string name="phone_filter_missed">Cevapsız</string>
+    <string name="phone_no_results">Sonuç yok</string>
+    <string name="phone_contacts_empty">Kişi yok</string>
+    <string name="phone_favourites">Favoriler</string>
+    <string name="phone_all_contacts">Tüm kişiler</string>
+    <string name="phone_search_more">Daha fazlası için arayın</string>
+    <string name="phone_call_back">Geri ara</string>
+    <string name="phone_edit_number">Aramadan önce numarayı düzenle</string>
+    <string name="phone_copy_number">Numarayı kopyala</string>
+    <string name="phone_copied">Numara kopyalandı</string>
+    <string name="phone_delete_call">Sil</string>
+    <string name="phone_delete_all">Tümünü sil</string>
+    <string name="phone_delete_all_confirm">Bu telefondaki tüm son aramalar silinsin mi?</string>
+    <string name="phone_add_favourite">Favorilere ekle</string>
+    <string name="phone_remove_favourite">Favorilerden çıkar</string>
+    <string name="phone_choose_sim">Bu arama için SIM seçin.</string>
+    <string name="phone_need_permissions">Aramaları ve kişileri burada görmek için Telefon ve Kişiler erişimine izin verin.</string>
+    <string name="phone_server_setup">Kurulum ve izinler</string>
+    <string name="phone_server_setup_sub">Arama sesi, izinler, varsayılan telefon uygulaması, pil</string>
+    <string name="phone_server_pairing">Cihaz eşle</string>
+    <string name="phone_server_pairing_sub">Eşleştirme kodunu göster</string>
+    <string name="phone_server_settings_sub">Dil, mikrofon, bağlantı, güncellemeler</string>
 </resources>

@@ -2,6 +2,19 @@
 
 ## Unreleased
 
+### The Android phone's own phone app
+
+- **Phone app on the Android phone** (Tether A54 app, *Keypad and recent calls* on its home screen): four tabs laid
+  out as Android's Phone app is, in Tether's look. **Recents** (the call log: All or Missed, search, tap to call back on
+  the SIM the call used or choose one, hold to edit the number, copy it or delete, Delete all), **Contacts**
+  (Favourites and everyone, search, tap to call, hold to add or remove a favourite), **Keypad** (one Call button per SIM,
+  carrier and secret codes, voicemail on a long press of 1, and the contacts that match what is typed) and **Server**
+  (link status, Pair a device, paired devices, Settings, setup and permissions, call audio, link log, help), for when no
+  client is near. Incoming and outgoing calls still use the existing call screen (answer, decline, mute, hold, keypad,
+  audio route, call waiting, SIM). The dial pad Android opens for `tel:` links and the default phone role is unchanged
+  and shares its rules (carrier codes, secret codes, voicemail) with the new Keypad. Tether Client and the iPhone are
+  unchanged. Not in it: texts, and the client's schedule and USSD pages.
+
 ## 1.3.5 — 2026-12-06
 
 ### Fixes

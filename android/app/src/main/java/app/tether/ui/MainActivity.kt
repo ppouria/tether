@@ -155,7 +155,7 @@ class MainActivity : Screen() {
         // The phone's own dial pad and recent calls, for when no client is near.
         val phone = card()
         row(phone, R.drawable.ic_ui_dialpad, Tone.ACCENT, getString(R.string.main_phone), getString(R.string.ui_main_phone_sub),
-            end = chevron()) { startActivity(Intent(this, DialerActivity::class.java)) }
+            end = chevron()) { startActivity(Intent(this, PhoneActivity::class.java)) }
         if (left > 0) {
             val c = card()
             row(c, R.drawable.ic_ui_schedule, Tone.ACCENT, getString(R.string.ui_finish_setup),

@@ -2,16 +2,13 @@ package app.tether.ui
 
 import android.annotation.SuppressLint
 import android.app.Activity
-import android.app.AlertDialog
 import android.graphics.Typeface
 import android.graphics.drawable.GradientDrawable
-import android.net.Uri
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
 import android.provider.CallLog
 import android.telecom.TelecomManager
-import android.telephony.TelephonyManager
 import android.text.format.DateUtils
 import android.view.Gravity
 import android.view.View
@@ -20,15 +17,9 @@ import android.widget.EditText
 import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.TextView
-import android.widget.Toast
 import app.tether.R
 import app.tether.TetherApp
 import app.tether.core.CallEntry
-import app.tether.data.Ussd
-import app.tether.data.UssdCode
-import app.tether.telecom.CallRegistry
-import app.tether.telecom.CallScreen
-import org.json.JSONObject
 
 /**
  * The Android phone's own dial pad and recent calls (ACTION_DIAL, tel: links, the call log view, the missed-call
@@ -120,41 +111,10 @@ class DialerActivity : Activity() {
     }
 
     private fun place(sub: Int?) {
-        val n = number.text.toString().trim()
-        if (n.isEmpty()) return
-        // *#*#…#*#*: the code goes to the app that registered it, as the phone's own dialer would send it.
-        CallScreen.secretCode(n)?.let { code ->
-            runCatching { getSystemService(TelephonyManager::class.java).sendDialerSpecialCode(code) }
-                .onFailure { Toast.makeText(this, getString(R.string.dial_failed, it.javaClass.simpleName), Toast.LENGTH_LONG).show() }
-            number.setText(""); return
-        }
-        // A carrier code (*123#): sent as a USSD request so its answer shows here, whatever this phone's telephony does
-        // with codes dialed as calls.
-        if (UssdCode.valid(n)) { ussd(n, sub); return }
-        val err = CallRegistry.dial(this, n, sub)
-        if (err != null) Toast.makeText(this, getString(R.string.dial_failed, err), Toast.LENGTH_LONG).show() else number.setText("")
+        if (DialActions.place(this, number.text.toString(), sub)) number.setText("")
     }
 
-    private fun ussd(code: String, sub: Int?) {
-        val dialog = AlertDialog.Builder(this).setTitle(code).setMessage(R.string.ussd_waiting)
-            .setPositiveButton(android.R.string.ok, null).show()
-        Thread {
-            val r: JSONObject = Ussd(this).send(code, sub)
-            main.post {
-                if (isFinishing) return@post
-                dialog.setMessage(if (r.optBoolean("ok")) r.optString("text") else getString(R.string.ussd_failed) + "\n" + r.optString("err"))
-            }
-        }.start()
-        number.setText("")
-    }
-
-    @SuppressLint("MissingPermission")
-    private fun voicemail() {
-        val extras = Bundle()
-        app.sims.accountFor(null)?.let { extras.putParcelable(TelecomManager.EXTRA_PHONE_ACCOUNT_HANDLE, it) }
-        runCatching { getSystemService(TelecomManager::class.java).placeCall(Uri.fromParts("voicemail", "", null), extras) }
-            .onFailure { Toast.makeText(this, getString(R.string.dial_failed, it.message ?: it.javaClass.simpleName), Toast.LENGTH_LONG).show() }
-    }
+    private fun voicemail() = DialActions.voicemail(this)
 
     private fun loadRecents() {
         Thread {

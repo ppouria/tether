@@ -331,4 +331,34 @@
     <string name="ui_callfwd_switch">هدایت تماس سامسونگ (آخرین راه)</string>
     <string name="ui_callfwd_switch_sub">به‌طور پیش‌فرض خاموش. برای گوشی‌های سامسونگی که هیچ راه دیگری برای رساندن صدا به تماس واسطه‌شده ندارند: تتر حالت هدایت تماس سامسونگ را برای همان تماس روشن می‌کند و پس از آن همیشه خاموشش می‌کند. اگر تماس‌های این گوشی روزی بی‌صدا شدند، گوشی را دوباره راه‌اندازی کنید.</string>
     <string name="mic_callfwd_note">در این گوشی تتر از حالت هدایت تماس سامسونگ استفاده می‌کند: این حالت همیشه میکروفون و گوشی این تلفن را از تماس واسطه‌شده بیرون می‌برد، هر گزینه‌ای که اینجا انتخاب کنید.</string>
+
+    <!-- The phone's own app: Recents, Contacts, Keypad, Server -->
+    <string name="phone_tab_recents">اخیر</string>
+    <string name="phone_tab_contacts">مخاطبین</string>
+    <string name="phone_tab_keypad">شماره‌گیر</string>
+    <string name="phone_tab_server">سرور</string>
+    <string name="phone_search">جست‌وجو</string>
+    <string name="phone_filter_all">همه</string>
+    <string name="phone_filter_missed">بی‌پاسخ</string>
+    <string name="phone_no_results">نتیجه‌ای نیست</string>
+    <string name="phone_contacts_empty">مخاطبی نیست</string>
+    <string name="phone_favourites">علاقه‌مندی‌ها</string>
+    <string name="phone_all_contacts">همهٔ مخاطبین</string>
+    <string name="phone_search_more">برای دیدن بقیه جست‌وجو کنید</string>
+    <string name="phone_call_back">تماس دوباره</string>
+    <string name="phone_edit_number">ویرایش شماره پیش از تماس</string>
+    <string name="phone_copy_number">کپی شماره</string>
+    <string name="phone_copied">شماره کپی شد</string>
+    <string name="phone_delete_call">حذف</string>
+    <string name="phone_delete_all">حذف همه</string>
+    <string name="phone_delete_all_confirm">همهٔ تماس‌های اخیر از این گوشی حذف شود؟</string>
+    <string name="phone_add_favourite">افزودن به علاقه‌مندی‌ها</string>
+    <string name="phone_remove_favourite">حذف از علاقه‌مندی‌ها</string>
+    <string name="phone_choose_sim">سیم‌کارت این تماس را انتخاب کنید.</string>
+    <string name="phone_need_permissions">برای دیدن تماس‌ها و مخاطبین در اینجا، دسترسی به تلفن و مخاطبین را مجاز کنید.</string>
+    <string name="phone_server_setup">راه‌اندازی و دسترسی‌ها</string>
+    <string name="phone_server_setup_sub">صدای تماس، دسترسی‌ها، برنامهٔ تماس پیش‌فرض، باتری</string>
+    <string name="phone_server_pairing">جفت‌کردن دستگاه</string>
+    <string name="phone_server_pairing_sub">نمایش کد جفت‌سازی</string>
+    <string name="phone_server_settings_sub">زبان، میکروفون، اتصال، به‌روزرسانی</string>
 </resources>

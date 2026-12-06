@@ -99,6 +99,8 @@
         <!-- The screens below Home: pairing, settings, help and diagnostics. -->
         <activity android:name=".ui.PairActivity" android:exported="false" />
         <activity android:name=".ui.SettingsActivity" android:exported="false" />
+        <!-- The phone's own phone app: Recents, Contacts, Keypad, Server. -->
+        <activity android:name=".ui.PhoneActivity" android:exported="false" android:label="@string/dialer_label" />
         <activity android:name=".ui.HelpActivity" android:exported="false" />
 
         <service

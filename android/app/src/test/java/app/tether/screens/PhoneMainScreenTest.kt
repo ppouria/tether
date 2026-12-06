@@ -23,7 +23,7 @@ import app.tether.screens.Screens.has
 import app.tether.screens.Screens.started
 import app.tether.screens.Screens.tap
 import app.tether.screens.Screens.texts
-import app.tether.ui.DialerActivity
+import app.tether.ui.PhoneActivity
 import app.tether.ui.HelpActivity
 import app.tether.ui.Language
 import app.tether.ui.MainActivity
@@ -130,7 +130,7 @@ class PhoneMainScreenTest {
         assertTrue(texts(a).toString(), has(a, s(R.string.ui_finish_setup)))
 
         tap(a, s(R.string.main_phone))
-        assertEquals(DialerActivity::class.java.name, started()?.component?.className)
+        assertEquals(PhoneActivity::class.java.name, started()?.component?.className)
         Screens.clearStarted()
 
         tap(a, s(R.string.ui_paired_devices))

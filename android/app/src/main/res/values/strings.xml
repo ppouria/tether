@@ -331,4 +331,34 @@
     <string name="ui_callfwd_switch">Samsung call forwarding (last resort)</string>
     <string name="ui_callfwd_switch_sub">Off by default. For Samsung phones where no other way into a bridged call works: Tether switches on Samsung\'s call-forwarding mode for the call and always switches it off afterwards. If calls on this phone ever lose their sound, restart the phone.</string>
     <string name="mic_callfwd_note">On this phone Tether uses Samsung\'s call-forwarding mode: it always takes this phone\'s microphone and earpiece out of a bridged call, whatever you choose here.</string>
+
+    <!-- The phone's own app: Recents, Contacts, Keypad, Server -->
+    <string name="phone_tab_recents">Recents</string>
+    <string name="phone_tab_contacts">Contacts</string>
+    <string name="phone_tab_keypad">Keypad</string>
+    <string name="phone_tab_server">Server</string>
+    <string name="phone_search">Search</string>
+    <string name="phone_filter_all">All</string>
+    <string name="phone_filter_missed">Missed</string>
+    <string name="phone_no_results">No results</string>
+    <string name="phone_contacts_empty">No contacts</string>
+    <string name="phone_favourites">Favourites</string>
+    <string name="phone_all_contacts">All contacts</string>
+    <string name="phone_search_more">Search to find more</string>
+    <string name="phone_call_back">Call back</string>
+    <string name="phone_edit_number">Edit number before calling</string>
+    <string name="phone_copy_number">Copy number</string>
+    <string name="phone_copied">Number copied</string>
+    <string name="phone_delete_call">Delete</string>
+    <string name="phone_delete_all">Delete all</string>
+    <string name="phone_delete_all_confirm">Delete all recent calls from this phone?</string>
+    <string name="phone_add_favourite">Add to favourites</string>
+    <string name="phone_remove_favourite">Remove from favourites</string>
+    <string name="phone_choose_sim">Choose the SIM for this call.</string>
+    <string name="phone_need_permissions">Allow Phone and Contacts access to see calls and contacts here.</string>
+    <string name="phone_server_setup">Setup and permissions</string>
+    <string name="phone_server_setup_sub">Call audio, permissions, default phone app, battery</string>
+    <string name="phone_server_pairing">Pair a device</string>
+    <string name="phone_server_pairing_sub">Show the pairing code</string>
+    <string name="phone_server_settings_sub">Language, microphone, link, updates</string>
 </resources>
