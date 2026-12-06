@@ -87,9 +87,13 @@ class PhoneScreenTest {
         Screens.settle { has(a, BOB) }
         tap(a, BOB)
         assertTrue("no call before a SIM is chosen", telecom.allOutgoingCalls.isEmpty())
-        val d = Screens.alert()!!
-        val shown = Screens.dialogTexts(d)
-        assertTrue(shown.toString(), shown.contains(s(R.string.dial_on_sim, "Line A")) && shown.contains(s(R.string.dial_on_sim, "Line B")))
+        val list = Screens.alert()!!.listView
+        val items = (0 until list.count).map { list.adapter.getItem(it).toString() }
+        assertEquals(listOf(s(R.string.dial_on_sim, "Line A"), s(R.string.dial_on_sim, "Line B")), items)
+        Screens.tapRow(list, 1)
+        @Suppress("DEPRECATION")
+        assertEquals("placed on Line B's calling account", PhoneFixture.handle(3),
+            telecom.lastOutgoingCall.extras.getParcelable<android.telecom.PhoneAccountHandle>(TelecomManager.EXTRA_PHONE_ACCOUNT_HANDLE))
     }
 
     @Test fun theKeypadTypesAndCalls() {
