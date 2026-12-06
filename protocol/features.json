@@ -312,6 +312,10 @@
       {"file": "android/app/src/test/java/app/tether/screens/EveryScreenOpensTest.kt", "tests": ["english", "persian", "turkish"]},
       {"file": "android/app/src/test/java/app/tether/screens/DialerScreenTest.kt", "tests": ["keysTypeDeleteAndClear", "twoSimsHaveACallButtonEachOnItsOwnSim"]}
     ],
+    "app:app.tether.ui.PhoneActivity": [
+      {"file": "android/app/src/test/java/app/tether/screens/EveryScreenOpensTest.kt", "tests": ["english", "persian", "turkish"]},
+      {"file": "android/app/src/test/java/app/tether/screens/PhoneScreenTest.kt", "tests": ["recentsListTheCallsAndMissedNarrowsThem", "theKeypadTypesAndCalls", "serverShowsTheStatusAndOpensPairingAndSettings"]}
+    ],
     "app:app.tether.ui.CallActivity": [
       {"file": "android/app/src/test/java/app/tether/screens/EveryScreenOpensTest.kt", "tests": ["english", "persian", "turkish"]},
       {"file": "android/app/src/test/java/app/tether/screens/PhoneCallScreenTest.kt", "tests": ["aRingingCallOffersDeclineAndAnswerAndTheTapsReachTelecom"]}
