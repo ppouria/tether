@@ -63,7 +63,7 @@ class PhoneActivity : Screen() {
             minHeight = dp(48); setSingleLine(); ellipsize = android.text.TextUtils.TruncateAt.START
         }
     }
-    private val suggestBox by lazy { LinearLayout(this).apply { orientation = LinearLayout.VERTICAL } }
+    private val suggestBox by lazy { LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL } }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -118,7 +118,9 @@ class PhoneActivity : Screen() {
     }
 
     private fun tabBar() {
-        val bar = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; background = shape(R.color.surface, 24) }
+        val bar = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL; background = shape(R.color.surface, 28); setPadding(dp(4), dp(4), dp(4), dp(4))
+        }
         val items = listOf(
             Triple(TAB_RECENTS, R.drawable.ic_ui_schedule, R.string.phone_tab_recents),
             Triple(TAB_CONTACTS, R.drawable.ic_ui_person, R.string.phone_tab_contacts),
@@ -127,17 +129,22 @@ class PhoneActivity : Screen() {
         for ((t, icon, label) in items) {
             val on = t == tab
             val colorId = if (on) R.color.accent else R.color.muted
+            // Icon above its label, both centred in the item, which is the same height on every tab; the current tab sits in a tinted pill.
             val item = LinearLayout(this).apply {
-                orientation = LinearLayout.VERTICAL; gravity = Gravity.CENTER; minimumHeight = dp(56); setPadding(0, dp(8), 0, dp(8))
+                orientation = LinearLayout.VERTICAL; gravity = Gravity.CENTER; setPadding(dp(4), 0, dp(4), 0)
+                if (on) background = shape(R.color.accent, 24, 36)
                 isClickable = true; contentDescription = getString(label); tag = t
                 setOnClickListener { select(t) }
             }
             item.addView(ImageView(this).apply {
                 setImageResource(icon); imageTintList = android.content.res.ColorStateList.valueOf(col(colorId))
                 importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
-            }, LinearLayout.LayoutParams(dp(24), dp(24)))
-            item.addView(text(getString(label), 12f, colorId, medium = on).apply { gravity = Gravity.CENTER })
-            bar.addView(item, LinearLayout.LayoutParams(0, -2, 1f))
+            }, LinearLayout.LayoutParams(dp(24), dp(24)).apply { bottomMargin = dp(2) })
+            item.addView(text(getString(label), 12f, colorId, medium = on).apply {
+                textAlignment = View.TEXT_ALIGNMENT_CENTER; gravity = Gravity.CENTER
+                setSingleLine(); ellipsize = android.text.TextUtils.TruncateAt.END; includeFontPadding = false
+            }, LinearLayout.LayoutParams(-2, -2))
+            bar.addView(item, LinearLayout.LayoutParams(0, dp(60), 1f))
         }
         bottom.addView(bar, LinearLayout.LayoutParams(-1, -2))
     }
@@ -170,9 +177,8 @@ class PhoneActivity : Screen() {
         if (shown.isEmpty()) { listBox.addView(muted(getString(if (log.isEmpty() && query.isEmpty()) R.string.dialer_recents_empty else R.string.phone_no_results), 14f)); return }
         val card = card(listBox)
         for ((i, e) in shown) {
-            val missed = e.type == CallLog.Calls.MISSED_TYPE
-            val tone = when { missed || e.type == CallLog.Calls.REJECTED_TYPE || e.type == CallLog.Calls.BLOCKED_TYPE -> Tone.BAD
-                e.type == CallLog.Calls.OUTGOING_TYPE -> Tone.ACCENT; else -> Tone.OK }
+            val bad = e.type == CallLog.Calls.MISSED_TYPE || e.type == CallLog.Calls.REJECTED_TYPE || e.type == CallLog.Calls.BLOCKED_TYPE
+            val arrow = when { bad -> "\u2198"; e.type == CallLog.Calls.OUTGOING_TYPE -> "\u2197"; else -> "\u2199" }
             val kind = getString(when (e.type) {
                 CallLog.Calls.MISSED_TYPE -> R.string.call_type_missed
                 CallLog.Calls.OUTGOING_TYPE -> R.string.call_type_out
@@ -181,10 +187,11 @@ class PhoneActivity : Screen() {
                 else -> R.string.call_type_in
             })
             val sim = e.sub?.let { simNames[it] }
-            val sub = listOfNotNull(kind, sim, DateUtils.getRelativeTimeSpanString(e.date).toString(),
-                e.dur.takeIf { it > 0 }?.let { DateUtils.formatElapsedTime(it.toLong()) }).joinToString(" · ")
-            val r = row(card, R.drawable.ic_ui_call, tone, logNames[i] ?: e.num.ifEmpty { getString(R.string.unknown_caller) }, sub,
-                if (missed) Tone.BAD else null, onClick = if (e.num.isEmpty()) null else ({ call(e.num, e.sub) }))
+            val name = logNames[i] ?: e.num.ifEmpty { getString(R.string.unknown_caller) }
+            val sub = listOfNotNull("$arrow $kind", sim, e.dur.takeIf { it > 0 }?.let { DateUtils.formatElapsedTime(it.toLong()) }).joinToString(" · ")
+            val r = listRow(card, avatar(logNames[i], bad), name, sub, if (bad) R.color.bad else R.color.text,
+                trail = DateUtils.getRelativeTimeSpanString(e.date, System.currentTimeMillis(), DateUtils.MINUTE_IN_MILLIS, DateUtils.FORMAT_ABBREV_RELATIVE).toString(),
+                onClick = if (e.num.isEmpty()) null else ({ call(e.num, e.sub) }))
             if (e.num.isNotEmpty()) r.setOnLongClickListener { callMenu(e, logNames[i]); true }
         }
     }
@@ -244,8 +251,9 @@ class PhoneActivity : Screen() {
     private fun contactCard(list: List<Contact>) {
         val card = card(listBox)
         for (c in list) {
-            val r = row(card, R.drawable.ic_ui_person, if (c.starred) Tone.WARN else Tone.ACCENT, c.name.ifEmpty { c.phones.firstOrNull()?.n.orEmpty() },
-                c.phones.firstOrNull()?.n, onClick = { contactSheet(c) })
+            val title = c.name.ifEmpty { c.phones.firstOrNull()?.n.orEmpty() }
+            val r = listRow(card, avatar(c.name.ifEmpty { null }, false), title, c.phones.firstOrNull()?.n,
+                trail = if (c.starred) "\u2605" else null, onClick = { contactSheet(c) })
             r.setOnLongClickListener { toggleStar(c); true }
         }
     }
@@ -268,31 +276,42 @@ class PhoneActivity : Screen() {
     // ------------------------------------------------------------------ keypad
 
     private fun keypadTab() {
+        // The pad fills what is left of the screen: suggestions, number and Call keep their places while contacts load
+        // and while a number is typed; the keys share the height that remains.
+        val pad = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; minimumHeight = dp(460) }
+        content.addView(pad, LinearLayout.LayoutParams(-1, 0, 1f))
+        pad.addView(suggestBox.detached(), LinearLayout.LayoutParams(-1, dp(56)))
         val field = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
+        field.addView(View(this), LinearLayout.LayoutParams(dp(48), dp(48)))
         field.addView(display.detached(), LinearLayout.LayoutParams(0, -2, 1f))
-        field.addView(ImageView(this).apply {
-            setImageResource(R.drawable.ic_ui_arrow_back); imageTintList = android.content.res.ColorStateList.valueOf(col(R.color.muted))
-            contentDescription = getString(R.string.dial_delete); setPadding(dp(12), dp(12), dp(12), dp(12))
-            isClickable = true; setOnClickListener { erase() }; setOnLongClickListener { number = ""; refreshNumber(); true }
+        field.addView(TextView(this).apply {
+            text = "\u232B"; textSize = 24f; gravity = Gravity.CENTER; setTextColor(col(R.color.muted))
+            contentDescription = getString(R.string.dial_delete); isClickable = true; isLongClickable = true
+            setOnClickListener { erase() }; setOnLongClickListener { number = ""; refreshNumber(); true }
         }, LinearLayout.LayoutParams(dp(48), dp(48)))
-        content.addView(suggestBox.detached(), LinearLayout.LayoutParams(-1, -2))
-        content.addView(field, LinearLayout.LayoutParams(-1, -2))
+        pad.addView(field, LinearLayout.LayoutParams(-1, dp(56)))
+        val letters = mapOf('2' to "ABC", '3' to "DEF", '4' to "GHI", '5' to "JKL", '6' to "MNO", '7' to "PQRS", '8' to "TUV", '9' to "WXYZ", '0' to "+")
         for (line in listOf("123", "456", "789", "*0#")) {
-            val rowView = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER }
-            for (d in line) rowView.addView(key(d.toString()).apply {
-                setOnClickListener { type(d.toString()) }
-                when (d) {
-                    '0' -> setOnLongClickListener { type("+"); true }
-                    '1' -> setOnLongClickListener { DialActions.voicemail(this@PhoneActivity); true }
-                }
-            })
-            content.addView(rowView)
+            val rowView = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
+            for (d in line) {
+                val cell = LinearLayout(this).apply { gravity = Gravity.CENTER }
+                cell.addView(key(d.toString(), letters[d]).apply {
+                    setOnClickListener { type(d.toString()) }
+                    when (d) {
+                        '0' -> setOnLongClickListener { type("+"); true }
+                        '1' -> setOnLongClickListener { DialActions.voicemail(this@PhoneActivity); true }
+                    }
+                }, LinearLayout.LayoutParams(dp(76), dp(76)))
+                rowView.addView(cell, LinearLayout.LayoutParams(0, -1, 1f))
+            }
+            pad.addView(rowView, LinearLayout.LayoutParams(-1, 0, 1f))
         }
-        val calls = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER; setPadding(0, dp(8), 0, dp(8)) }
+        val calls = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER }
         // One Call button per SIM on a dual-SIM phone (never Android's "ask every time"), one plain button otherwise.
-        if (sims.size > 1) for (s in sims) calls.addView(callButton(getString(R.string.dial_on_sim, s.optString("name"))) { place(s.optInt("sub")) })
-        else calls.addView(callButton(getString(R.string.dial)) { place(sims.firstOrNull()?.optInt("sub")) })
-        content.addView(calls, LinearLayout.LayoutParams(-1, -2))
+        if (sims.size > 1) for (s in sims) calls.addView(callButton(getString(R.string.dial_on_sim, s.optString("name"))) { place(s.optInt("sub")) },
+            LinearLayout.LayoutParams(0, dp(64), 1f).apply { setMargins(dp(4), 0, dp(4), 0) })
+        else calls.addView(callButton(getString(R.string.dial)) { place(sims.firstOrNull()?.optInt("sub")) }, LinearLayout.LayoutParams(0, dp(64), 1f))
+        pad.addView(calls, LinearLayout.LayoutParams(-1, dp(64)).apply { topMargin = dp(8); bottomMargin = dp(4) })
         refreshNumber()
     }
 
@@ -300,8 +319,11 @@ class PhoneActivity : Screen() {
     private fun erase() { if (number.isNotEmpty()) { number = number.dropLast(1); refreshNumber() } }
 
     private fun refreshNumber() {
-        display.text = number
-        display.contentDescription = number
+        // Empty: the hint, small; typed: the number, large. The row keeps its height either way.
+        display.text = number.ifEmpty { getString(R.string.dialer_hint) }
+        display.textSize = if (number.isEmpty()) 16f else 30f
+        display.setTextColor(col(if (number.isEmpty()) R.color.muted else R.color.text))
+        display.contentDescription = number.ifEmpty { getString(R.string.dialer_hint) }
         fillSuggestions()
     }
 
@@ -309,16 +331,23 @@ class PhoneActivity : Screen() {
         if (DialActions.place(this, number, sub)) { number = ""; refreshNumber() }
     }
 
-    /** Up to three contacts whose number contains the digits typed (a name needs the digits of its numbers: this is a dial pad). */
+    /** Up to two contacts whose number contains the digits typed, side by side in a strip of fixed height (a dial pad, not a name search). */
     private fun fillSuggestions() {
         suggestBox.removeAllViews()
         val digits = number.filter { it.isDigit() }
         if (tab != TAB_KEYPAD || digits.length < 2) return
-        val hits = contacts.filter { c -> c.phones.any { numberKey(it.n).contains(digits) || it.n.filter { ch -> ch.isDigit() }.contains(digits) } }.take(3)
-        for (c in hits) {
-            val p = c.phones.first { numberKey(it.n).contains(digits) || it.n.filter { ch -> ch.isDigit() }.contains(digits) }
-            val r = row(card(suggestBox), R.drawable.ic_ui_person, Tone.ACCENT, c.name, p.n) { number = p.n; refreshNumber() }
-            r.contentDescription = "${c.name} ${p.n}"
+        fun matches(p: app.tether.core.Phone) = numberKey(p.n).contains(digits) || p.n.filter { it.isDigit() }.contains(digits)
+        val hits = contacts.filter { c -> c.phones.any(::matches) }.take(2)
+        hits.forEachIndexed { i, c ->
+            val p = c.phones.first(::matches)
+            val chip = LinearLayout(this).apply {
+                orientation = LinearLayout.VERTICAL; gravity = Gravity.CENTER_VERTICAL; background = shape(R.color.surface, 16)
+                setPadding(dp(12), 0, dp(12), 0); isClickable = true; contentDescription = "${c.name} ${p.n}"
+                setOnClickListener { number = p.n; refreshNumber() }
+            }
+            chip.addView(text(c.name, 14f, medium = true).apply { setSingleLine(); ellipsize = android.text.TextUtils.TruncateAt.END })
+            chip.addView(muted(p.n).apply { setSingleLine(); textDirection = View.TEXT_DIRECTION_LTR })
+            suggestBox.addView(chip, LinearLayout.LayoutParams(0, -1, 1f).apply { setMargins(if (i > 0) dp(8) else 0, dp(4), 0, dp(4)) })
         }
     }
 
@@ -417,19 +446,60 @@ class PhoneActivity : Screen() {
         }
     }
 
-    private fun key(t: String) = TextView(this).apply {
-        text = t; textSize = 26f; gravity = Gravity.CENTER; setTextColor(col(R.color.text)); typeface = Typeface.DEFAULT
+    /** A dial pad key: the digit, and under it the letters it stands for. */
+    private fun key(t: String, letters: String?) = LinearLayout(this).apply {
+        orientation = LinearLayout.VERTICAL; gravity = Gravity.CENTER; isClickable = true
         background = android.graphics.drawable.GradientDrawable().apply { shape = android.graphics.drawable.GradientDrawable.OVAL; setColor(col(R.color.surface)) }
-        layoutParams = LinearLayout.LayoutParams(dp(72), dp(72)).apply { setMargins(dp(12), dp(6), dp(12), dp(6)) }
-        isClickable = true
+        contentDescription = t
+        addView(text(t, 26f).apply { textAlignment = View.TEXT_ALIGNMENT_CENTER; includeFontPadding = false })
+        addView(muted(letters ?: " ").apply {
+            textAlignment = View.TEXT_ALIGNMENT_CENTER; includeFontPadding = false; textSize = 10f; letterSpacing = 0.1f
+        })
     }
 
     private fun callButton(t: String, onClick: () -> Unit) = TextView(this).apply {
         text = t; textSize = 16f; gravity = Gravity.CENTER; setTextColor(col(R.color.text)); typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
-        background = shape(R.color.ok, 36)
-        layoutParams = LinearLayout.LayoutParams(-2, dp(72)).apply { setMargins(dp(6), dp(6), dp(6), dp(6)) }
-        minWidth = dp(96); setPadding(dp(16), 0, dp(16), 0)
+        background = shape(R.color.ok, 32); setSingleLine(); ellipsize = android.text.TextUtils.TruncateAt.END
+        val icon = getDrawable(R.drawable.ic_ui_call)!!.mutate().apply { setTint(col(R.color.text)); setBounds(0, 0, dp(22), dp(22)) }
+        setCompoundDrawablesRelative(icon, null, null, null); compoundDrawablePadding = dp(8)
+        setPadding(dp(16), 0, dp(16), 0)
         isClickable = true; setOnClickListener { onClick() }
+    }
+
+    /** A round avatar: the first letter of the name (a person for a number without one; red for a call not answered). */
+    private fun avatar(name: String?, bad: Boolean): View {
+        val colorId = if (bad) R.color.bad else R.color.accent
+        val bg = android.graphics.drawable.GradientDrawable().apply { shape = android.graphics.drawable.GradientDrawable.OVAL; setColor(col(colorId)); alpha = 36 }
+        val letter = name?.trim()?.firstOrNull()?.takeIf { it.isLetterOrDigit() }?.uppercaseChar()?.toString()
+        return if (letter != null) TextView(this).apply {
+            text = letter; textSize = 16f; gravity = Gravity.CENTER; setTextColor(col(colorId)); background = bg
+            typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL); importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
+        } else ImageView(this).apply {
+            setImageResource(R.drawable.ic_ui_person); imageTintList = android.content.res.ColorStateList.valueOf(col(colorId))
+            background = bg; setPadding(dp(8), dp(8), dp(8), dp(8)); importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
+        }
+    }
+
+    /** One line of a list card: [lead] (40 dp), title with a line under it, and a small value at the end; hairline between lines. */
+    private fun listRow(card: LinearLayout, lead: View, title: CharSequence, sub: CharSequence?, titleColor: Int = R.color.text,
+                        trail: CharSequence? = null, onClick: (() -> Unit)?): LinearLayout {
+        if (card.childCount > 0) card.addView(View(this).apply { background = shape(R.color.muted, 0, 48) }, LinearLayout.LayoutParams(-1, 1).apply { marginStart = dp(52) })
+        val r = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL; minimumHeight = dp(64); setPadding(0, dp(8), 0, dp(8))
+            if (onClick != null) {
+                val tv = android.util.TypedValue()
+                if (theme.resolveAttribute(android.R.attr.selectableItemBackground, tv, true)) background = getDrawable(tv.resourceId)
+                isClickable = true; setOnClickListener { onClick() }
+            }
+        }
+        r.addView(lead, LinearLayout.LayoutParams(dp(40), dp(40)).apply { marginEnd = dp(12) })
+        val texts = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+        texts.addView(text(title, 16f, titleColor).apply { setSingleLine(); ellipsize = android.text.TextUtils.TruncateAt.END })
+        if (sub != null) texts.addView(muted(sub, 12f).apply { setSingleLine(); ellipsize = android.text.TextUtils.TruncateAt.END })
+        r.addView(texts, LinearLayout.LayoutParams(0, -2, 1f))
+        if (trail != null) r.addView(muted(trail, 12f).apply { setSingleLine() }, LinearLayout.LayoutParams(-2, -2).apply { marginStart = dp(8) })
+        card.addView(r, LinearLayout.LayoutParams(-1, -2))
+        return r
     }
 
     companion object {
